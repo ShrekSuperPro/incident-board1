@@ -3,354 +3,641 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Пожарная доска — Incident Command Board</title>
+<title>Fire/EMS Incident Command Board — стабильная версия</title>
 <style>
   :root{
-    --bg:#0f1720; --card:#111827; --muted:#9aa4b2; --accent:#ef4444; --accent-2:#f59e0b;
-    --glass: rgba(255,255,255,0.03);
-    font-family: Inter, Roboto, system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial;
+    --bg:#0f1720; --card:#0d1320; --muted:#9aa4b2; --accent:#ef4444;
+    --glass: rgba(255,255,255,0.03); --radius:10px; --trans:200ms;
+    font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
   *{box-sizing:border-box}
-  html,body{height:100%;margin:0;background:linear-gradient(180deg,#071021 0%, #0b1a26 100%);color:#e6eef6}
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,#071021 0%, #0b1a26 100%);color:#e6eef6;-webkit-font-smoothing:antialiased}
+  .topbar{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid rgba(255,255,255,0.03);backdrop-filter: blur(4px)}
+  .brand{font-size:18px;font-weight:700;color:var(--accent)}
+  .tabs{display:flex;gap:8px;margin-left:12px}
+  .tab{padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:var(--muted);cursor:pointer;transition:all var(--trans)}
+  .tab.active{background:linear-gradient(90deg,var(--accent),#ff6b6b);color:white;box-shadow:0 6px 18px rgba(0,0,0,0.35)}
   .container{max-width:1200px;margin:18px auto;padding:18px;display:grid;grid-template-columns:1fr 360px;gap:18px}
-  header{grid-column:1/-1;display:flex;gap:12px;align-items:center}
-  h1{margin:0;font-size:20px;letter-spacing:0.2px}
-  .controls{margin-left:auto;display:flex;gap:8px;align-items:center}
-  button, .small{background:var(--glass);border:1px solid rgba(255,255,255,0.04);padding:8px 10px;border-radius:8px;color:var(--muted);cursor:pointer}
+  button, .small{background:var(--glass);border:1px solid rgba(255,255,255,0.04);padding:8px 10px;border-radius:8px;color:var(--muted);cursor:pointer;transition:all var(--trans)}
   button.primary{background:linear-gradient(90deg,var(--accent),#ff6b6b);color:white;border:none}
   .board{display:flex;flex-direction:column;gap:12px}
-  .topbar{display:flex;gap:12px;align-items:center}
-  .timer{background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03)}
-  .columns{display:flex;gap:12px;overflow:auto;padding-bottom:6px}
-  .col{min-width:280px;background:var(--card);padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03)}
-  .col h3{margin:0 0 8px 0;font-size:15px}
-  .task{background:linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01));padding:8px;border-radius:8px;margin-bottom:8px;border:1px solid rgba(255,255,255,0.02);cursor:grab;display:flex;gap:8px;align-items:flex-start}
-  .task .left{flex:1}
-  .task .meta{font-size:12px;color:var(--muted);margin-top:6px}
-  .task.done{opacity:0.6;text-decoration:line-through}
-  .sidebar{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03)}
-  label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
-  input[type=text], select, textarea{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+  .timer{background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);min-width:120px;text-align:center}
+  .category-list{display:flex;gap:12px;overflow:auto;padding:8px 0}
+  .category{min-width:260px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03)}
+  .task{background:linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01));padding:8px;border-radius:8px;margin-bottom:8px;border:1px solid rgba(255,255,255,0.02);display:flex;gap:8px;align-items:flex-start}
   .teams{display:grid;gap:8px}
-  .team{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:8px;background:var(--glass);border:1px solid rgba(255,255,255,0.02)}
-  footer{grid-column:1/-1;margin-top:6px;text-align:center;color:var(--muted);font-size:13px}
-  .row{display:flex;gap:8px}
-  .small-ghost{background:transparent;border:1px dashed rgba(255,255,255,0.04)}
-  .top-actions{display:flex;gap:8px}
-  .count{font-size:11px;color:var(--muted);padding-left:6px}
-  @media (max-width:960px){.container{grid-template-columns:1fr;}.sidebar{order:2}}
+  .team{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:8px;background:var(--glass);border:1px solid rgba(255,255,255,0.02)}
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;z-index:60}
+  .modal{background:linear-gradient(180deg,#0b1220,#071022);padding:16px;border-radius:12px;border:1px solid rgba(255,255,255,0.04);min-width:320px;color:#e6eef6}
+  label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+  input, select, textarea{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+  textarea{min-height:100px;resize:vertical}
+  @media (max-width:960px){.container{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<div class="container" id="app">
-  <header>
-    <div>
-      <h1>Пожарная доска — Incident Command Board</h1>
-      <div style="color:var(--muted);font-size:13px">Быстрое управление задачами и командами на инциденте</div>
-    </div>
-    <div class="controls">
-      <div class="timer" id="timerDisplay">00:00:00</div>
-      <div class="top-actions">
-        <button class="small" id="startTimer">Start</button>
-        <button class="small" id="pauseTimer">Pause</button>
-        <button class="small" id="resetTimer">Reset</button>
-      </div>
-      <button class="primary" id="exportBtn">Экспорт</button>
-    </div>
-  </header>
 
+<div class="topbar">
+  <div class="brand">Fire/EMS Incident Command Board</div>
+  <div class="tabs" role="tablist" aria-label="tabs">
+    <button id="tabIncident" class="tab active" role="tab">Incident</button>
+    <button id="tabMCI" class="tab" role="tab">MCI</button>
+  </div>
+  <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+    <div class="timer" id="timerDisplay">00:00:00</div>
+    <button id="startTimer" class="small">Start</button>
+    <button id="pauseTimer" class="small">Pause</button>
+    <button id="resetTimer" class="small">Reset</button>
+    <button id="resetBoard" class="primary" style="margin-left:8px">Reset Board</button>
+  </div>
+</div>
+
+<div class="container">
   <main class="board">
-    <div class="topbar">
+    <div style="display:flex;justify-content:space-between;align-items:center">
       <div style="display:flex;gap:8px;align-items:center">
         <label style="margin:0"><strong>Инцидент:</strong></label>
-        <input type="text" id="incidentName" value="Fire — Downtown" style="width:260px"/>
+        <input type="text" id="incidentName" value="Пожар — Центр" style="width:260px"/>
       </div>
-      <div style="display:flex;gap:8px;margin-left:12px;align-items:center">
-        <label style="margin:0">Уровень:</label>
-        <select id="incidentLevel">
-          <option>1 — Малый</option>
-          <option selected>2 — Средний</option>
-          <option>3 — Крупный</option>
-        </select>
-      </div>
-      <div style="margin-left:auto;display:flex;gap:8px">
-        <button class="small" id="addCategoryBtn">Добавить категорию</button>
-        <button class="small" id="addTaskBtn">Добавить задачу</button>
+      <div style="display:flex;gap:8px">
+        <button id="addCategoryBtn" class="small">Добавить категорию</button>
+        <button id="addTaskBtn" class="small">Добавить задачу</button>
       </div>
     </div>
 
-    <div class="columns" id="columns">
-      <!-- Dynamic columns -->
-    </div>
+    <section id="incidentPanel">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-weight:700">Информация об инциденте</div>
+          <div style="color:var(--muted);font-size:13px">Синхронизация в реальном времени через Firebase</div>
+        </div>
+        <button id="btnAddUnit" class="small">+ Отряд</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
+        <div>
+          <label>Командир инцидента</label>
+          <input id="incidentCommander" type="text" placeholder="Имя командира" />
+        </div>
+        <div>
+          <label>Адрес</label>
+          <input id="incidentAddress" type="text" placeholder="Улица, дом, город" />
+        </div>
+      </div>
+
+      <div style="margin-top:12px">
+        <label>Примечания / Записки</label>
+        <textarea id="incidentNotes" placeholder="Краткие заметки..."></textarea>
+      </div>
+
+      <div style="margin-top:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:700">Категории / Задачи</div>
+          <div style="color:var(--muted);font-size:13px">Перетаскивайте категории мышью</div>
+        </div>
+        <div id="categories" class="category-list" style="margin-top:10px"></div>
+      </div>
+    </section>
+
+    <section id="mciPanel" style="display:none;margin-top:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-weight:700">MCI — Mass Casualty Incident</div>
+          <div style="color:var(--muted);font-size:13px">Триаж</div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
+        <div>
+          <label>Командир (MCI)</label>
+          <input id="mciCommander" type="text" placeholder="Имя командира MCI" />
+        </div>
+        <div>
+          <label>Адрес (MCI)</label>
+          <input id="mciAddress" type="text" placeholder="Адрес" />
+        </div>
+      </div>
+
+      <div style="margin-top:12px">
+        <label>Примечания (MCI)</label>
+        <textarea id="mciNotes" placeholder="Заметки..."></textarea>
+      </div>
+
+      <div style="margin-top:12px;display:flex;gap:10px;align-items:center">
+        <div class="badge">🟢 Minor <div id="m_minor" style="font-weight:700;margin-top:6px">0</div></div>
+        <div class="badge">🟡 Delayed <div id="m_delayed" style="font-weight:700;margin-top:6px">0</div></div>
+        <div class="badge">🔴 Immediate <div id="m_immediate" style="font-weight:700;margin-top:6px">0</div></div>
+        <div class="badge">⚫ Deceased <div id="m_deceased" style="font-weight:700;margin-top:6px">0</div></div>
+      </div>
+      <div style="margin-top:8px;display:flex;gap:8px">
+        <button class="small" onclick="mciChange('minor',1)">+ Minor</button>
+        <button class="small" onclick="mciChange('minor',-1)">- Minor</button>
+        <button class="small" onclick="mciChange('delayed',1)">+ Delayed</button>
+        <button class="small" onclick="mciChange('delayed',-1)">- Delayed</button>
+        <button class="small" onclick="mciChange('immediate',1)">+ Immediate</button>
+        <button class="small" onclick="mciChange('immediate',-1)">- Immediate</button>
+        <button class="small" onclick="mciChange('deceased',1)">+ Deceased</button>
+        <button class="small" onclick="mciChange('deceased',-1)">- Deceased</button>
+      </div>
+    </section>
+
   </main>
 
   <aside class="sidebar">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-      <strong>Команды / Ресурсы</strong>
-      <button class="small" id="addTeamBtn">Добавить</button>
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="font-weight:700">Отряды / Ресурсы</div>
+      <div style="color:var(--muted);font-size:13px">Типы: Engine, Ladder, Rescue, ...</div>
     </div>
 
-    <div class="teams" id="teamsList">
-      <!-- Teams -->
-    </div>
+    <div id="unitsList" style="margin-top:10px" class="teams"></div>
 
     <hr style="border:none;border-top:1px solid rgba(255,255,255,0.03);margin:12px 0"/>
+
     <div>
-      <label>Импорт состояния (JSON)</label>
-      <textarea id="importJson" rows="4" placeholder='Вставьте JSON и нажмите "Импорт"'></textarea>
-      <div style="display:flex;gap:8px;margin-top:8px">
-        <button class="small" id="importBtn">Импорт</button>
-        <button class="small" id="printBtn">Печать</button>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:700">Таймеры</div>
+        <div style="color:var(--muted);font-size:13px">Добавить обратный / ручной</div>
       </div>
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button class="small" id="addCountdown">+ Countdown</button>
+        <button class="small" id="addManual">+ Manual</button>
+      </div>
+      <div id="timers" style="margin-top:10px;display:flex;flex-direction:column;gap:8px"></div>
     </div>
   </aside>
-
-  <footer>
-    Подсказка: перетаскивайте задачи между колонками. Нажмите на задачу — чтобы пометить выполненной или назначить команду.
-  </footer>
 </div>
 
-<script>
-/*
-  Simple front-end incident board.
-  Data model in memory. No backend — export/import JSON to save state.
-*/
+<!-- Modal -->
+<div id="modal" class="modal-backdrop" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="font-weight:700" id="modalTitle">Добавить отряд</div>
+      <div><button id="modalClose" class="small">Закрыть</button></div>
+    </div>
+    <div style="margin-top:12px">
+      <label>Имя отряда</label>
+      <input id="unitName" />
+      <label>Тип</label>
+      <select id="unitType">
+        <option>Engine</option><option>Ladder</option><option>Rescue</option><option>Tanker</option>
+        <option>BLS Ambulance</option><option>ALS Ambulance</option><option>Command</option><option>Special Ops</option>
+        <option>Foam Tender</option><option>Utility</option><option>Other</option>
+      </select>
+      <label>Статус</label>
+      <select id="unitStatus"><option>В пути</option><option>На месте</option><option>Свободен</option><option>Задействован</option></select>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+        <button id="saveUnit" class="primary">Сохранить</button>
+        <button id="delUnit" class="small">Удалить</button>
+      </div>
+    </div>
+  </div>
+</div>
 
-const defaultState = {
-  incident: {name:'Fire — Downtown', level:'2 — Средний', startedAt: null, timer:0, running:false},
-  teams: [
-    {id:genId(),'name':'Engine 1','type':'Engine','status':'Available','notes':''},
-    {id:genId(),'name':'Tower 1','type':'Tower','status':'Available','notes':''},
-    {id:genId(),'name':'Battalion 1','type':'Battalion','status':'On Scene','notes':''}
-  ],
-  categories: [
-    {id:genId(),title:'Recon / Size-Up', tasks:[
-      {id:genId(),title:'Conduct 360° size-up',assigned:null,done:false,notes:'Check exposures'},
-      {id:genId(),title:'Report conditions to Command',assigned:'Battalion 1',done:false,notes:''}
-    ]},
-    {id:genId(),title:'Fire Attack', tasks:[
-      {id:genId(),title:'Deploy attack line',assigned:'Engine 1',done:false,notes:'1.75" hose'},
-    ]},
-    {id:genId(),title:'Rescue / Medical', tasks:[]},
-    {id:genId(),title:'Safety', tasks:[]}
-  ]
-};
+<!-- Firebase + App script -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
+  import { getDatabase, ref, onValue, set, update, remove, get } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-database.js";
 
-let state = loadState() || defaultState;
-const columnsEl = document.getElementById('columns');
-const teamsListEl = document.getElementById('teamsList');
-const incidentNameInput = document.getElementById('incidentName');
-const incidentLevelInput = document.getElementById('incidentLevel');
-const timerDisplay = document.getElementById('timerDisplay');
+  // your firebase config
+  const firebaseConfig = {
+    apiKey: "AIzaSyAMIWffEgEb7BKRazMz7NHO2ZdA7lhH9_I",
+    authDomain: "fire-ems-board.firebaseapp.com",
+    databaseURL: "https://fire-ems-board-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "fire-ems-board",
+    storageBucket: "fire-ems-board.firebasestorage.app",
+    messagingSenderId: "1029876006147",
+    appId: "1:1029876006147:web:5bce788dcc26c064a43d36",
+    measurementId: "G-8HG19JJ7EB"
+  };
 
-function genId(){ return 'id_'+Math.random().toString(36).slice(2,9) }
+  // init
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
 
-function saveState(){
-  localStorage.setItem('icb_state', JSON.stringify(state));
-}
-function loadState(){
-  try{ return JSON.parse(localStorage.getItem('icb_state')) }catch(e){return null}
-}
+  // paths
+  const PATH_INC = 'incident_board';
+  const PATH_MCI = 'mci_board';
 
-function render(){
-  // incident header
-  incidentNameInput.value = state.incident.name;
-  incidentLevelInput.value = state.incident.level;
-  // columns
-  columnsEl.innerHTML = '';
-  state.categories.forEach(cat=>{
-    const col = document.createElement('div'); col.className='col'; col.dataset.cat=cat.id;
-    const h = document.createElement('h3'); h.textContent = cat.title;
-    const rename = document.createElement('button'); rename.className='small'; rename.textContent='✎'; rename.style=float='right';
-    rename.onclick = ()=>{ const nv = prompt('Название категории', cat.title); if(nv){cat.title=nv; saveState(); render()}};
-    const addT = document.createElement('button'); addT.className='small'; addT.textContent='+ Задача';
-    addT.onclick = ()=>{ createTask(cat.id) };
-    const hdr = document.createElement('div'); hdr.style.display='flex'; hdr.style.gap='8px'; hdr.style.justifyContent='space-between';
-    hdr.appendChild(h); const right = document.createElement('div'); right.appendChild(addT);
-    col.appendChild(hdr);
-    // tasks
-    const list = document.createElement('div'); list.style.minHeight='60px';
-    cat.tasks.forEach(t=>{
-      const task = document.createElement('div'); task.className='task'; task.draggable=true; task.dataset.tid=t.id;
-      if(t.done) task.classList.add('done');
-      const left = document.createElement('div'); left.className='left';
-      const title = document.createElement('div'); title.textContent = t.title;
-      const meta = document.createElement('div'); meta.className='meta'; meta.innerHTML = `${t.assigned?'<strong>'+t.assigned+'</strong> • ':''}${t.notes||''}`;
-      left.appendChild(title); left.appendChild(meta);
-      const actions = document.createElement('div'); actions.style.display='flex'; actions.style.flexDirection='column'; actions.style.gap='6px';
-      const doneBtn = document.createElement('button'); doneBtn.className='small small-ghost'; doneBtn.textContent = t.done?'⤺':'✓';
-      doneBtn.onclick = (e)=>{ e.stopPropagation(); t.done = !t.done; saveState(); render(); };
-      const assignBtn = document.createElement('button'); assignBtn.className='small small-ghost'; assignBtn.textContent='Assign';
-      assignBtn.onclick = (e)=>{ e.stopPropagation(); assignTask(t.id); };
-      const editBtn = document.createElement('button'); editBtn.className='small small-ghost'; editBtn.textContent='⋯';
-      editBtn.onclick = (e)=>{ e.stopPropagation(); editTask(t.id, cat.id) };
-      actions.appendChild(doneBtn); actions.appendChild(assignBtn); actions.appendChild(editBtn);
-      task.appendChild(left); task.appendChild(actions);
+  // DOM
+  const tabIncident = document.getElementById('tabIncident');
+  const tabMCI = document.getElementById('tabMCI');
+  const incidentPanel = document.getElementById('incidentPanel');
+  const mciPanel = document.getElementById('mciPanel');
+
+  const incidentName = document.getElementById('incidentName');
+  const incidentCommander = document.getElementById('incidentCommander');
+  const incidentAddress = document.getElementById('incidentAddress');
+  const incidentNotes = document.getElementById('incidentNotes');
+  const categoriesEl = document.getElementById('categories');
+
+  const mciCommander = document.getElementById('mciCommander');
+  const mciAddress = document.getElementById('mciAddress');
+  const mciNotes = document.getElementById('mciNotes');
+  const m_minor = document.getElementById('m_minor');
+  const m_delayed = document.getElementById('m_delayed');
+  const m_immediate = document.getElementById('m_immediate');
+  const m_deceased = document.getElementById('m_deceased');
+
+  const unitsList = document.getElementById('unitsList');
+  const btnAddUnit = document.getElementById('btnAddUnit');
+  const modal = document.getElementById('modal');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalClose = document.getElementById('modalClose');
+  const unitName = document.getElementById('unitName');
+  const unitType = document.getElementById('unitType');
+  const unitStatus = document.getElementById('unitStatus');
+  const saveUnit = document.getElementById('saveUnit');
+  const delUnit = document.getElementById('delUnit');
+
+  const timersContainer = document.getElementById('timers');
+  const addCountdown = document.getElementById('addCountdown');
+  const addManual = document.getElementById('addManual');
+
+  const timerDisplay = document.getElementById('timerDisplay');
+  const startTimerBtn = document.getElementById('startTimer');
+  const pauseTimerBtn = document.getElementById('pauseTimer');
+  const resetTimerBtn = document.getElementById('resetTimer');
+  const resetBoardBtn = document.getElementById('resetBoard');
+
+  // defaults
+  function genId(){ return 'id_'+Math.random().toString(36).slice(2,9) }
+  const defaultIncident = {
+    name: 'Пожар — Центр',
+    address: '',
+    commander: '',
+    notes: '',
+    units: {},
+    categories: [
+      { id: genId(), title: 'Разведка / Оценка', tasks: [{ id: genId(), title: 'Провести 360°' }] },
+      { id: genId(), title: 'Пожарная атака', tasks: [{ id: genId(), title: "Развернуть линию 1.75''" }] }
+    ],
+    timers: {}
+  };
+  const defaultMCI = { address:'', commander:'', notes:'', counters:{ minor:0, delayed:0, immediate:0, deceased:0 }, timers:{} };
+
+  // local state mirrors
+  let incState = JSON.parse(JSON.stringify(defaultIncident));
+  let mciState = JSON.parse(JSON.stringify(defaultMCI));
+  let globalTimer = { startedAt:null, running:false, elapsed:0 };
+
+  // tabs
+  function setTab(t){
+    if(t==='incident'){ tabIncident.classList.add('active'); tabMCI.classList.remove('active'); incidentPanel.style.display='block'; mciPanel.style.display='none'; }
+    else { tabMCI.classList.add('active'); tabIncident.classList.remove('active'); incidentPanel.style.display='none'; mciPanel.style.display='block'; }
+  }
+  tabIncident.addEventListener('click', ()=> setTab('incident'));
+  tabMCI.addEventListener('click', ()=> setTab('mci'));
+
+  // --- Firebase listeners (real-time) ---
+  const refInc = ref(db, PATH_INC);
+  const refMci = ref(db, PATH_MCI);
+
+  onValue(refInc, snap => {
+    const v = snap.val();
+    incState = v ? v : JSON.parse(JSON.stringify(defaultIncident));
+    renderInc();
+    syncLocalTimers();
+  });
+
+  onValue(refMci, snap => {
+    const v = snap.val();
+    mciState = v ? v : JSON.parse(JSON.stringify(defaultMCI));
+    renderMCI();
+    syncLocalTimers();
+  });
+
+  // --- Render functions ---
+  function renderInc(){
+    incidentName.value = incState.name || '';
+    incidentCommander.value = incState.commander || '';
+    incidentAddress.value = incState.address || '';
+    incidentNotes.value = incState.notes || '';
+    renderUnits();
+    renderCategories();
+    renderTimers(PATH_INC, incState.timers || {});
+  }
+
+  function renderMCI(){
+    mciCommander.value = mciState.commander || '';
+    mciAddress.value = mciState.address || '';
+    mciNotes.value = mciState.notes || '';
+    m_minor.textContent = (mciState.counters?.minor || 0);
+    m_delayed.textContent = (mciState.counters?.delayed || 0);
+    m_immediate.textContent = (mciState.counters?.immediate || 0);
+    m_deceased.textContent = (mciState.counters?.deceased || 0);
+    renderTimers(PATH_MCI, mciState.timers || {});
+  }
+
+  // Units
+  function renderUnits(){
+    unitsList.innerHTML = '';
+    const units = incState.units || {};
+    const keys = Object.keys(units);
+    if(keys.length === 0){
+      unitsList.innerHTML = '<div style="color:var(--muted)">Отряды отсутствуют — нажмите + Отряд</div>';
+      return;
+    }
+    keys.forEach(id=>{
+      const u = units[id];
+      const el = document.createElement('div'); el.className='team';
+      el.innerHTML = `<div><strong>${escapeHtml(u.name)}</strong><div style="font-size:12px;color:var(--muted)">${escapeHtml(u.type)} • ${escapeHtml(u.status||'')}</div></div>`;
+      const actions = document.createElement('div');
+      const ebtn = document.createElement('button'); ebtn.className='small'; ebtn.textContent='✎'; ebtn.onclick = ()=> openUnitModal(id);
+      const rbtn = document.createElement('button'); rbtn.className='small'; rbtn.textContent='🗑'; rbtn.onclick = async ()=> { if(confirm('Удалить отряд?')) { try{ await remove(ref(db, PATH_INC + '/units/' + id)); }catch(e){ console.error(e); alert('Ошибка удаления: '+e.message)} } };
+      actions.appendChild(ebtn); actions.appendChild(rbtn);
+      el.appendChild(actions);
+      unitsList.appendChild(el);
+    });
+  }
+
+  // modal actions
+  let editingUnitId = null;
+  btnAddUnit.addEventListener('click', ()=> openUnitModal());
+  function openUnitModal(id){
+    editingUnitId = id || null;
+    if(editingUnitId && incState.units && incState.units[editingUnitId]){
+      const u = incState.units[editingUnitId];
+      unitName.value = u.name; unitType.value = u.type; unitStatus.value = u.status || 'В пути';
+      modalTitle.textContent = 'Редактировать отряд';
+      delUnit.style.display = 'inline-block';
+    } else {
+      unitName.value = ''; unitType.value = 'Engine'; unitStatus.value = 'В пути';
+      modalTitle.textContent = 'Добавить отряд';
+      delUnit.style.display = 'none';
+    }
+    modal.style.display = 'flex';
+  }
+  modalClose.addEventListener('click', ()=> modal.style.display = 'none');
+
+  saveUnit.addEventListener('click', async ()=>{
+    const payload = { name: unitName.value || 'Unnamed', type: unitType.value || 'Other', status: unitStatus.value || '' };
+    try{
+      if(editingUnitId){
+        await update(ref(db, PATH_INC + '/units/' + editingUnitId), payload);
+      } else {
+        const id = genId();
+        await set(ref(db, PATH_INC + '/units/' + id), payload);
+      }
+      modal.style.display = 'none';
+    }catch(e){
+      console.error('saveUnit error', e);
+      alert('Ошибка сохранения отряда: ' + e.message);
+    }
+  });
+
+  delUnit.addEventListener('click', async ()=>{
+    if(!editingUnitId) return;
+    if(!confirm('Удалить отряд окончательно?')) return;
+    try{
+      await remove(ref(db, PATH_INC + '/units/' + editingUnitId));
+      modal.style.display = 'none';
+    }catch(e){
+      console.error('delUnit error', e);
+      alert('Ошибка удаления: ' + e.message);
+    }
+  });
+
+  // Categories & tasks
+  addCategoryBtn.addEventListener('click', async ()=>{
+    const title = prompt('Название категории (рус.)');
+    if(!title) return;
+    const cats = incState.categories || [];
+    cats.push({ id: genId(), title, tasks: [] });
+    try{ await set(ref(db, PATH_INC + '/categories'), cats); }catch(e){ console.error(e); alert('Ошибка: '+e.message) }
+  });
+
+  function renderCategories(){
+    categoriesEl.innerHTML = '';
+    const cats = incState.categories || [];
+    if(!cats || cats.length === 0){ categoriesEl.innerHTML = '<div style="color:var(--muted)">Категории отсутствуют — добавьте</div>'; return; }
+    cats.forEach(cat=>{
+      const c = document.createElement('div'); c.className='category'; c.setAttribute('draggable','true'); c.dataset.id = cat.id;
+      const header = document.createElement('div'); header.style.display='flex'; header.style.justifyContent='space-between';
+      header.innerHTML = `<strong>${escapeHtml(cat.title)}</strong>`;
+      const controls = document.createElement('div');
+      const editBtn = document.createElement('button'); editBtn.className='small'; editBtn.textContent='✎'; editBtn.onclick = ()=> editCategory(cat.id);
+      const delBtn = document.createElement('button'); delBtn.className='small'; delBtn.textContent='🗑'; delBtn.onclick = ()=> deleteCategory(cat.id);
+      controls.appendChild(editBtn); controls.appendChild(delBtn);
+      header.appendChild(controls);
+      c.appendChild(header);
+
+      const tasksWrap = document.createElement('div');
+      (cat.tasks||[]).forEach(t=>{
+        const tEl = document.createElement('div'); tEl.className='task'; tEl.contentEditable = true; tEl.dataset.tid = t.id; tEl.textContent = t.title;
+        const del = document.createElement('button'); del.className='small'; del.textContent='🗑'; del.onclick=(e)=>{ e.stopPropagation(); deleteTask(cat.id, t.id) };
+        tEl.appendChild(del);
+        tasksWrap.appendChild(tEl);
+      });
+      const addTaskBtn = document.createElement('button'); addTaskBtn.className='small'; addTaskBtn.textContent='+ Задача'; addTaskBtn.onclick = ()=> addTask(cat.id);
+      c.appendChild(tasksWrap); c.appendChild(addTaskBtn);
+
       // drag events
-      task.addEventListener('dragstart', ev=>{ ev.dataTransfer.setData('text/plain', JSON.stringify({taskId:t.id,fromCat:cat.id})); ev.dataTransfer.effectAllowed='move' });
-      list.appendChild(task);
+      c.addEventListener('dragstart', (e)=>{ c.classList.add('dragging'); e.dataTransfer.setData('text/plain', cat.id); });
+      c.addEventListener('dragend', ()=>{ c.classList.remove('dragging'); });
+
+      categoriesEl.appendChild(c);
     });
-    col.appendChild(list);
-    // column-level drop handling
-    col.addEventListener('dragover', ev=>{ ev.preventDefault(); ev.dataTransfer.dropEffect='move' });
-    col.addEventListener('drop', ev=>{
-      ev.preventDefault();
-      const data = JSON.parse(ev.dataTransfer.getData('text/plain'));
-      moveTask(data.taskId, data.fromCat, cat.id);
-    });
-    columnsEl.appendChild(col);
+  }
+
+  categoriesEl.addEventListener('dragover', (e)=>{
+    e.preventDefault();
+    const dragging = categoriesEl.querySelector('.dragging');
+    const after = getDragAfter(categoriesEl, e.clientX);
+    if(!after) categoriesEl.appendChild(dragging); else categoriesEl.insertBefore(dragging, after);
   });
 
-  // teams
-  teamsListEl.innerHTML='';
-  state.teams.forEach(t=>{
-    const el = document.createElement('div'); el.className='team';
-    el.innerHTML = `<div><strong>${t.name}</strong><div style="font-size:12px;color:var(--muted)">${t.type} • ${t.status}</div></div>
-    <div style="display:flex;gap:6px"><button class="small small-ghost">✎</button><button class="small small-ghost">⋮</button></div>`;
-    const editBtn = el.querySelector('button');
-    editBtn.onclick = ()=>{ const nv = prompt('Название команды', t.name); if(nv){t.name=nv; saveState(); render()} };
-    teamsListEl.appendChild(el);
+  categoriesEl.addEventListener('drop', async (e)=>{
+    e.preventDefault();
+    const order = [...categoriesEl.querySelectorAll('.category')].map(c=> ({ id:c.dataset.id, title: c.querySelector('strong').textContent, tasks: incState.categories.find(x=>x.id===c.dataset.id)?.tasks || [] }) );
+    try{ await set(ref(db, PATH_INC + '/categories'), order); }catch(err){ console.error(err); alert('Ошибка сохранения порядка: '+err.message) }
   });
 
-  saveState();
-  updateTimerUI();
-}
-
-function createTask(catId){
-  const title = prompt('Название задачи');
-  if(!title) return;
-  const category = state.categories.find(c=>c.id===catId);
-  category.tasks.unshift({id:genId(),title,assigned:null,done:false,notes:''});
-  saveState(); render();
-}
-
-function assignTask(taskId){
-  const taskInfo = findTask(taskId);
-  const options = state.teams.map((t,i)=>`${i+1}. ${t.name} (${t.type})`).join('\n');
-  const choice = prompt('Назначить команду:\n'+options+'\nВведите номер, или оставьте пустым для отмены');
-  if(!choice) return;
-  const idx = parseInt(choice)-1;
-  if(state.teams[idx]){ taskInfo.task.assigned = state.teams[idx].name; saveState(); render(); }
-}
-
-function editTask(taskId, catId){
-  const info = findTask(taskId);
-  const nv = prompt('Редактировать задачу (название)', info.task.title);
-  if(nv!==null){ info.task.title = nv; saveState(); render(); }
-}
-
-function moveTask(taskId, fromCatId, toCatId){
-  if(fromCatId===toCatId) return;
-  const from = state.categories.find(c=>c.id===fromCatId);
-  const to = state.categories.find(c=>c.id===toCatId);
-  const idx = from.tasks.findIndex(t=>t.id===taskId);
-  if(idx>-1){
-    const [task] = from.tasks.splice(idx,1);
-    to.tasks.unshift(task);
-    saveState(); render();
+  function getDragAfter(container, x){
+    const items = [...container.querySelectorAll('.category:not(.dragging)')];
+    return items.reduce((closest, child) => {
+      const box = child.getBoundingClientRect();
+      const offset = x - box.left - box.width/2;
+      if(offset < 0 && offset > closest.offset) return { offset, element: child };
+      return closest;
+    }, { offset: Number.NEGATIVE_INFINITY }).element;
   }
-}
 
-function findTask(taskId){
-  for(const c of state.categories){
-    const t = c.tasks.find(x=>x.id===taskId);
-    if(t) return {cat:c,task:t};
+  async function addTask(catId){
+    const text = prompt('Название задачи');
+    if(!text) return;
+    const cats = incState.categories || [];
+    for(const c of cats){ if(c.id===catId){ c.tasks = c.tasks || []; c.tasks.push({ id: genId(), title: text }); break; } }
+    try{ await set(ref(db, PATH_INC + '/categories'), cats); }catch(e){ console.error(e); alert('Ошибка: '+e.message) }
   }
-  return null;
-}
+  async function editCategory(catId){
+    const cats = incState.categories || [];
+    const cat = cats.find(c=>c.id===catId); if(!cat) return;
+    const nv = prompt('Новое название', cat.title); if(nv===null) return;
+    cat.title = nv; try{ await set(ref(db, PATH_INC + '/categories'), cats); }catch(e){ console.error(e); alert('Ошибка: '+e.message) }
+  }
+  async function deleteCategory(catId){
+    if(!confirm('Удалить категорию и её задачи?')) return;
+    const cats = (incState.categories||[]).filter(c=>c.id!==catId);
+    try{ await set(ref(db, PATH_INC + '/categories'), cats); }catch(e){ console.error(e); alert('Ошибка: '+e.message) }
+  }
+  async function deleteTask(catId, taskId){
+    const cats = incState.categories || [];
+    for(const c of cats){ if(c.id===catId){ c.tasks = (c.tasks||[]).filter(t=>t.id!==taskId); break; } }
+    try{ await set(ref(db, PATH_INC + '/categories'), cats); }catch(e){ console.error(e); alert('Ошибка: '+e.message) }
+  }
 
-// UI actions
-document.getElementById('addCategoryBtn').onclick = ()=>{
-  const name = prompt('Название новой категории');
-  if(!name) return;
-  state.categories.push({id:genId(),title:name,tasks:[]});
-  saveState(); render();
-};
+  // Timers (use get() instead of onValue when doing one-off reads)
+  addCountdown.addEventListener('click', async ()=>{
+    const name = prompt('Имя таймера'); if(!name) return;
+    const mins = parseFloat(prompt('Минуты (число)')); if(isNaN(mins)) return alert('Неверное число');
+    const id = genId();
+    const timerObj = { id, name, type:'countdown', duration: Math.round(mins*60*1000), remaining: Math.round(mins*60*1000), running:false, startedAt:null };
+    try{ await set(ref(db, PATH_INC + '/timers/' + id), timerObj); }catch(e){ console.error(e); alert('Ошибка: '+e.message) }
+  });
 
-document.getElementById('addTaskBtn').onclick = ()=>{
-  const catTitle = state.categories[0]?.title || 'General';
-  const catId = state.categories[0]?.id;
-  const t = prompt('Название задачи (будет в категории: '+catTitle+')');
-  if(!t) return;
-  state.categories[0].tasks.unshift({id:genId(),title:t,assigned:null,done:false,notes:''});
-  saveState(); render();
-};
+  addManual.addEventListener('click', async ()=>{
+    const name = prompt('Имя таймера'); if(!name) return;
+    const text = prompt('Текст (например 10:00)'); const id = genId(); const timerObj = { id, name, type:'manual', manual: text };
+    try{ await set(ref(db, PATH_INC + '/timers/' + id), timerObj); }catch(e){ console.error(e); alert('Ошибка: '+e.message) }
+  });
 
-document.getElementById('addTeamBtn').onclick = ()=>{
-  const name = prompt('Имя команды (например Engine 1)');
-  if(!name) return;
-  const type = prompt('Тип (Engine/Tower/Battalion/EMS)', 'Engine') || 'Engine';
-  state.teams.push({id:genId(),name,type,status:'Available',notes:''});
-  saveState(); render();
-};
+  function renderTimers(path, timers){
+    timersContainer.innerHTML = '';
+    for(const id in timers){
+      const t = timers[id];
+      const el = document.createElement('div'); el.className='team'; el.style.display='flex'; el.style.justifyContent='space-between'; el.style.alignItems='center';
+      const left = document.createElement('div'); left.innerHTML = `<div><strong>${escapeHtml(t.name)}</strong></div><div style="font-size:12px;color:var(--muted)">${t.type==='countdown'?formatMs(t.remaining||t.duration):escapeHtml(t.manual||'')}</div>`;
+      const right = document.createElement('div');
+      const s = document.createElement('button'); s.className='small'; s.textContent='▶'; s.onclick = ()=> toggleTimerStart(path, id, true);
+      const p = document.createElement('button'); p.className='small'; p.textContent='⏸'; p.onclick = ()=> toggleTimerStart(path, id, false);
+      const r = document.createElement('button'); r.className='small'; r.textContent='⟲'; r.onclick = ()=> resetTimer(path, id);
+      const d = document.createElement('button'); d.className='small'; d.textContent='✖'; d.onclick = async ()=> { if(confirm('Удалить таймер?')){ try{ await remove(ref(db, `${path}/timers/${id}`)); }catch(e){ console.error(e); alert('Ошибка: '+e.message) } } };
+      right.appendChild(s); right.appendChild(p); right.appendChild(r); right.appendChild(d);
+      el.appendChild(left); el.appendChild(right);
+      timersContainer.appendChild(el);
+    }
+  }
 
-document.getElementById('exportBtn').onclick = ()=>{
-  const data = JSON.stringify(state, null, 2);
-  const blob = new Blob([data], {type:'application/json'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href=url; a.download='incident_state.json'; a.click(); URL.revokeObjectURL(url);
-};
+  // toggle timer start/pause using get() (one-time read)
+  async function toggleTimerStart(path, id, start){
+    try{
+      const tref = ref(db, `${path}/timers/${id}`);
+      const snap = await get(tref);
+      const tn = snap.val();
+      if(!tn) return;
+      if(tn.type !== 'countdown') return alert('Можно запускать только обратный таймер');
+      const now = Date.now();
+      if(start){
+        if(tn.running) return;
+        await update(tref, { running:true, startedAt: now, remaining: tn.remaining || tn.duration });
+      } else {
+        if(!tn.running) return;
+        const elapsed = now - (tn.startedAt || now);
+        const remaining = Math.max(0, (tn.duration || 0) - elapsed);
+        await update(tref, { running:false, remaining, startedAt: null });
+      }
+    }catch(e){ console.error('toggleTimerStart error', e); alert('Ошибка таймера: '+e.message) }
+  }
 
-document.getElementById('importBtn').onclick = ()=>{
-  const val = document.getElementById('importJson').value.trim();
-  if(!val) return alert('Вставьте JSON');
-  try{
-    const parsed = JSON.parse(val);
-    state = parsed;
-    saveState(); render();
-    alert('Импортировано');
-  }catch(e){ alert('Ошибка JSON: '+e.message) }
-};
+  async function resetTimer(path, id){
+    try{
+      const tref = ref(db, `${path}/timers/${id}`);
+      const snap = await get(tref);
+      const tn = snap.val();
+      if(!tn) return;
+      if(tn.type==='countdown') await update(tref, { running:false, remaining: tn.duration, startedAt: null });
+    }catch(e){ console.error('resetTimer error', e); alert('Ошибка: '+e.message) }
+  }
 
-document.getElementById('printBtn').onclick = ()=>{ window.print() };
+  // local intervals for running timers
+  let localIntervals = {};
+  function syncLocalTimers(){
+    for(const k in localIntervals){ clearInterval(localIntervals[k]); delete localIntervals[k]; }
+    const both = {...(incState.timers||{}), ...(mciState.timers||{})};
+    for(const id in both){
+      const t = both[id];
+      if(t.type==='countdown' && t.running){
+        resumeLocalTimer(id, t);
+      }
+    }
+  }
+  function resumeLocalTimer(id, t){
+    if(localIntervals[id]) clearInterval(localIntervals[id]);
+    localIntervals[id] = setInterval(()=>{
+      const now = Date.now();
+      const elapsed = now - (t.startedAt || now);
+      const remaining = Math.max(0, (t.duration || 0) - elapsed);
+      if(remaining <= 0){
+        clearInterval(localIntervals[id]); delete localIntervals[id];
+        alert(`Таймер "${t.name}" истёк`);
+      }
+    }, 500);
+  }
 
-incidentNameInput.addEventListener('change', ()=>{ state.incident.name = incidentNameInput.value; saveState() });
-incidentLevelInput.addEventListener('change', ()=>{ state.incident.level = incidentLevelInput.value; saveState() });
+  // MCI counters
+  async function mciChange(kind, delta){
+    try{
+      const current = mciState.counters?.[kind] || 0;
+      const next = Math.max(0, current + delta);
+      await update(ref(db, PATH_MCI + '/counters'), { [kind]: next });
+    }catch(e){ console.error('mciChange error', e); alert('Ошибка: '+e.message) }
+  }
+  window.mciChange = mciChange;
 
-// Timer
-let timerInterval = null;
-function startTimer(){
-  if(state.incident.running) return;
-  state.incident.running = true;
-  if(!state.incident.startedAt) state.incident.startedAt = Date.now() - (state.incident.timer||0);
-  timerInterval = setInterval(()=> {
-    state.incident.timer = Date.now() - state.incident.startedAt;
-    updateTimerUI();
-  }, 500);
-  saveState();
-}
-function pauseTimer(){
-  if(!state.incident.running) return;
-  state.incident.running = false;
-  clearInterval(timerInterval); timerInterval = null;
-  saveState();
-}
-function resetTimer(){
-  state.incident.running = false;
-  clearInterval(timerInterval); timerInterval = null;
-  state.incident.startedAt = null; state.incident.timer = 0;
-  updateTimerUI(); saveState();
-}
-function updateTimerUI(){
-  const ms = state.incident.timer || 0;
-  const s = Math.floor(ms/1000)%60; const m = Math.floor(ms/60000)%60; const h = Math.floor(ms/3600000);
-  timerDisplay.textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-  document.getElementById('startTimer').disabled = state.incident.running;
-  document.getElementById('pauseTimer').disabled = !state.incident.running;
-}
+  // Save incident fields on change (debounced could be added; keep simple)
+  [incidentName, incidentCommander, incidentAddress, incidentNotes].forEach(el=>{
+    el.addEventListener('change', async ()=> {
+      try{
+        const payload = { ...incState, name: incidentName.value, commander: incidentCommander.value, address: incidentAddress.value, notes: incidentNotes.value };
+        await set(ref(db, PATH_INC), payload);
+      }catch(e){ console.error('save incident fields', e); alert('Ошибка сохранения: '+e.message) }
+    });
+  });
 
-document.getElementById('startTimer').addEventListener('click', startTimer);
-document.getElementById('pauseTimer').addEventListener('click', pauseTimer);
-document.getElementById('resetTimer').addEventListener('click', resetTimer);
+  [mciCommander, mciAddress, mciNotes].forEach(el=>{
+    el.addEventListener('change', async ()=> {
+      try{
+        const payload = { ...mciState, commander: mciCommander.value, address: mciAddress.value, notes: mciNotes.value };
+        await set(ref(db, PATH_MCI), payload);
+      }catch(e){ console.error('save mci fields', e); alert('Ошибка сохранения: '+e.message) }
+    });
+  });
 
-// helper to find initial task by id for some actions
-function init(){
-  render();
-  // start timer if it was running before
-  if(state.incident.running) startTimer();
-}
+  // Reset board local
+  resetBoardBtn.addEventListener('click', ()=>{
+    if(!confirm('Сбросить поля на странице (не изменяя БД)?')) return;
+    incidentName.value = ''; incidentCommander.value=''; incidentAddress.value=''; incidentNotes.value=''; mciCommander.value=''; mciAddress.value=''; mciNotes.value='';
+  });
 
-init();
+  // Top stopwatch
+  let topInterval = null;
+  function updateTopTimerUI(ms){ const s = Math.floor(ms/1000)%60; const m = Math.floor(ms/60000)%60; const h = Math.floor(ms/3600000); timerDisplay.textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`; }
+  startTimerBtn.addEventListener('click', ()=>{
+    if(globalTimer.running) return;
+    globalTimer.running = true; globalTimer.startedAt = Date.now() - (globalTimer.elapsed || 0);
+    topInterval = setInterval(()=>{ globalTimer.elapsed = Date.now() - globalTimer.startedAt; updateTopTimerUI(globalTimer.elapsed); }, 500);
+  });
+  pauseTimerBtn.addEventListener('click', ()=>{ if(!globalTimer.running) return; globalTimer.running = false; clearInterval(topInterval); topInterval = null; });
+  resetTimerBtn.addEventListener('click', ()=>{ globalTimer = { startedAt:null, running:false, elapsed:0 }; clearInterval(topInterval); topInterval=null; updateTopTimerUI(0); });
+
+  // helpers
+  function escapeHtml(s){ if(s===null||s===undefined) return ''; return String(s).replace(/[&<>"']/g, (m)=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+  function formatMs(ms){ ms = Number(ms) || 0; const s = Math.floor(ms/1000)%60; const m = Math.floor(ms/60000)%60; const h = Math.floor(ms/3600000); return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`; }
+
+  // ensure DB defaults exist (only once)
+  (async function ensureDefaults(){
+    try{
+      const incSnap = await get(ref(db, PATH_INC));
+      if(!incSnap.exists()) await set(ref(db, PATH_INC), defaultIncident);
+      const mciSnap = await get(ref(db, PATH_MCI));
+      if(!mciSnap.exists()) await set(ref(db, PATH_MCI), defaultMCI);
+    }catch(e){ console.error('ensureDefaults error', e) }
+  })();
+
+  // expose for debugging
+  window._incState = () => incState;
+  window._mciState = () => mciState;
+
 </script>
 </body>
 </html>
